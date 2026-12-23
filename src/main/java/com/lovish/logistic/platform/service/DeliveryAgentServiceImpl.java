@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +20,8 @@ import com.lovish.logistic.platform.entity.Shipment;
 import com.lovish.logistic.platform.entity.TrackingHistory;
 import com.lovish.logistic.platform.entity.User;
 import com.lovish.logistic.platform.enums.AssignmentStatus;
+import com.lovish.logistic.platform.enums.AuditAction;
+import com.lovish.logistic.platform.enums.AuditEntityType;
 import com.lovish.logistic.platform.enums.CodCollectionStatus;
 import com.lovish.logistic.platform.enums.PaymentMethod;
 import com.lovish.logistic.platform.enums.Role;
@@ -31,18 +36,23 @@ import com.lovish.logistic.platform.repository.UserRepository;
 @Service
 public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 
+	private static final Logger logger = LoggerFactory.getLogger(DeliveryAgentServiceImpl.class);
+	private static final int MAX_DELIVERY_OTP_ATTEMPTS = 5;
 	private final ShipmentRepository shipmentRepository;
 	private final ShipmentMapper shipmentMapper;
 	private final UserRepository userRepository;
 	private final ShipmentStatusService shipmentStatusService;
 	private final DeliveryAttemptService deliveryAttemptService;
 	private final DeliveryOtpService deliveryOtpService;
-	private final NotificationService notificationService;
+	private final DeliveryOtpNotificationService deliveryOtpNotificationService;
+	private final ShipmentNotificationService shipmentNotificationService;
+	private final AuditLogService auditLogService;
 
 	public DeliveryAgentServiceImpl(ShipmentRepository shipmentRepository, ShipmentMapper shipmentMapper,
 			UserRepository userRepository, ShipmentStatusService shipmentStatusService,
 			DeliveryAttemptService deliveryAttemptService, DeliveryOtpService deliveryOtpService,
-			NotificationService notificationService) {
+			DeliveryOtpNotificationService deliveryOtpNotificationService,
+			ShipmentNotificationService shipmentNotificationService, AuditLogService auditLogService) {
 		super();
 		this.shipmentRepository = shipmentRepository;
 		this.shipmentMapper = shipmentMapper;
@@ -50,7 +60,9 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		this.shipmentStatusService = shipmentStatusService;
 		this.deliveryAttemptService = deliveryAttemptService;
 		this.deliveryOtpService = deliveryOtpService;
-		this.notificationService = notificationService;
+		this.deliveryOtpNotificationService = deliveryOtpNotificationService;
+		this.shipmentNotificationService = shipmentNotificationService;
+		this.auditLogService = auditLogService;
 	}
 
 	@Override
@@ -77,7 +89,7 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		User deliveryAgent = userRepository.findById(deliveryAgentId).orElseThrow(
 				() -> new ResourceNotFoundException("Delivery agent not found with id: " + deliveryAgentId));
 
-		if (deliveryAgent.getRole() != com.lovish.logistic.platform.enums.Role.DELIVERY_AGENT) {
+		if (deliveryAgent.getRole() != Role.DELIVERY_AGENT) {
 			throw new BadRequestException("Selected user is not a delivery agent");
 		}
 
@@ -85,9 +97,7 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 			throw new BadRequestException("Shipment is already assigned to a delivery agent");
 		}
 
-		if (shipment.getStatus() != com.lovish.logistic.platform.enums.ShipmentStatus.CREATED
-				&& shipment.getStatus() != com.lovish.logistic.platform.enums.ShipmentStatus.CONFIRMED) {
-
+		if (shipment.getStatus() != ShipmentStatus.CREATED && shipment.getStatus() != ShipmentStatus.CONFIRMED) {
 			throw new BadRequestException("Shipment cannot be assigned in its current status: " + shipment.getStatus());
 		}
 
@@ -95,7 +105,11 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		shipment.setAssignmentStatus(AssignmentStatus.PENDING);
 		shipment.setUpdatedAt(java.time.LocalDateTime.now());
 
-		shipmentRepository.save(shipment);
+		Shipment savedShipment = shipmentRepository.save(shipment);
+
+		// PART 2, STEP 5: Notify the customer after successful assignment
+		shipmentNotificationService.deliveryAssigned(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber());
 	}
 
 	@Override
@@ -128,7 +142,10 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 
 		shipment.setUpdatedAt(java.time.LocalDateTime.now());
 
-		shipmentRepository.save(shipment);
+		Shipment savedShipment = shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.ASSIGNMENT_ACCEPTED, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Delivery agent accepted shipment assignment");
 	}
 
 	@Override
@@ -163,7 +180,10 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 
 		shipment.setUpdatedAt(java.time.LocalDateTime.now());
 
-		shipmentRepository.save(shipment);
+		Shipment savedShipment = shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.ASSIGNMENT_REJECTED, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Delivery agent rejected shipment assignment");
 	}
 
 	@Override
@@ -182,12 +202,10 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		}
 
 		if (!shipment.getAssignedDeliveryAgentId().equals(deliveryAgent.getId())) {
-
 			throw new UnauthorizedException("You are not authorized to pick up this shipment");
 		}
 
 		if (shipment.getAssignmentStatus() != AssignmentStatus.ACCEPTED) {
-
 			throw new BadRequestException("Shipment assignment must be ACCEPTED before pickup");
 		}
 
@@ -200,10 +218,15 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		}
 
 		shipment.setStatus(ShipmentStatus.PICKED_UP);
+		shipment.setUpdatedAt(LocalDateTime.now());
 
-		shipment.setUpdatedAt(java.time.LocalDateTime.now());
+		Shipment savedShipment = shipmentRepository.save(shipment);
 
-		shipmentRepository.save(shipment);
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_PICKED_UP, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Delivery agent picked up shipment");
+
+		shipmentNotificationService.shipmentStatusUpdated(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber(), savedShipment.getStatus().name());
 	}
 
 	@Override
@@ -218,17 +241,14 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 				.orElseThrow(() -> new ResourceNotFoundException("Shipment not found with id: " + shipmentId));
 
 		if (shipment.getAssignedDeliveryAgentId() == null) {
-
 			throw new BadRequestException("Shipment is not assigned to any delivery agent");
 		}
 
 		if (!shipment.getAssignedDeliveryAgentId().equals(deliveryAgent.getId())) {
-
 			throw new UnauthorizedException("You are not authorized to update this shipment");
 		}
 
 		if (shipment.getAssignmentStatus() != AssignmentStatus.ACCEPTED) {
-
 			throw new BadRequestException("Shipment assignment must be ACCEPTED before marking it in transit");
 		}
 
@@ -237,28 +257,42 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		boolean validTransition = shipmentStatusService.isValidTransition(currentStatus, ShipmentStatus.IN_TRANSIT);
 
 		if (!validTransition) {
-
 			throw new BadRequestException(
 					"Shipment cannot be marked IN_TRANSIT from its current status: " + currentStatus);
 		}
 
 		shipment.setStatus(ShipmentStatus.IN_TRANSIT);
+		shipment.setUpdatedAt(LocalDateTime.now());
 
-		shipment.setUpdatedAt(java.time.LocalDateTime.now());
+		Shipment savedShipment = shipmentRepository.save(shipment);
 
-		shipmentRepository.save(shipment);
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_STATUS_CHANGED, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Shipment marked as in transit",
+				Map.of("newStatus", ShipmentStatus.IN_TRANSIT.name()));
+
+		shipmentNotificationService.shipmentStatusUpdated(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber(), savedShipment.getStatus().name());
 	}
 
 	@Override
 	public void markOutForDelivery(String shipmentId) {
 
+		logger.info("DEBUG: markOutForDelivery started for shipmentId={}", shipmentId);
+
 		String username = SecurityContextHolder.getContext().getAuthentication().getName();
+
+		logger.info("DEBUG: Current delivery agent username={}", username);
 
 		User deliveryAgent = userRepository.findByUsername(username)
 				.orElseThrow(() -> new ResourceNotFoundException("Current user not found"));
 
+		logger.info("DEBUG: Delivery agent found, agentId={}", deliveryAgent.getId());
+
 		Shipment shipment = shipmentRepository.findById(shipmentId)
 				.orElseThrow(() -> new ResourceNotFoundException("Shipment not found with id: " + shipmentId));
+
+		logger.info("DEBUG: Shipment found, status={}, assignmentStatus={}", shipment.getStatus(),
+				shipment.getAssignmentStatus());
 
 		if (shipment.getAssignedDeliveryAgentId() == null) {
 			throw new BadRequestException("Shipment is not assigned to any delivery agent");
@@ -286,23 +320,57 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 					"Shipment cannot be marked OUT_FOR_DELIVERY from its current status: " + currentStatus);
 		}
 
+		logger.info("DEBUG: Validations passed; generating delivery OTP");
+
 		String otp = deliveryOtpService.generateOtp();
 
+		logger.info("DEBUG: OTP generated successfully");
+
 		shipment.setDeliveryOtpHash(deliveryOtpService.hashOtp(otp));
-
 		shipment.setDeliveryOtpExpiresAt(LocalDateTime.now().plusMinutes(10));
-
 		shipment.setDeliveryOtpVerified(false);
+
+		shipment.setDeliveryOtpAttempts(0);
+		shipment.setDeliveryOtpLocked(false);
+
+		logger.info("DEBUG: OTP hash and expiry prepared");
+
+		if (shipment.getReceiverAddress() == null || shipment.getReceiverAddress().getPhoneNumber() == null
+				|| shipment.getReceiverAddress().getPhoneNumber().isBlank()) {
+			throw new BadRequestException("Receiver phone number is missing; cannot send delivery OTP");
+		}
 
 		String receiverPhone = shipment.getReceiverAddress().getPhoneNumber();
 
-		notificationService.sendDeliveryOtp(receiverPhone, otp);
+		logger.info("DEBUG: Calling OTP notification service");
+
+		deliveryOtpNotificationService.sendDeliveryOtp(receiverPhone, otp);
+
+		logger.info("DEBUG: OTP notification service call completed");
 
 		shipment.setStatus(ShipmentStatus.OUT_FOR_DELIVERY);
-
 		shipment.setUpdatedAt(LocalDateTime.now());
 
-		shipmentRepository.save(shipment);
+		logger.info("DEBUG: Saving shipment with OUT_FOR_DELIVERY status");
+
+		Shipment savedShipment = shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_STATUS_CHANGED, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Shipment marked out for delivery",
+				Map.of("newStatus", ShipmentStatus.OUT_FOR_DELIVERY.name()));
+
+		logger.info("DEBUG: Shipment saved successfully, shipmentId={}", savedShipment.getId());
+
+		shipmentNotificationService.shipmentStatusUpdated(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber(), savedShipment.getStatus().name());
+
+		logger.info("DEBUG: Shipment status notification completed");
+
+		shipmentNotificationService.deliveryOtpRequired(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber());
+
+		logger.info("DEBUG: Delivery OTP required notification completed");
+		logger.info("DEBUG: markOutForDelivery completed successfully");
 	}
 
 	@Override
@@ -321,50 +389,77 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 				.orElseThrow(() -> new ResourceNotFoundException("Shipment not found"));
 
 		if (!deliveryAgent.getId().equals(shipment.getAssignedDeliveryAgentId())) {
-
 			throw new BadRequestException("You are not assigned to this shipment");
 		}
 
 		if (shipment.getAssignmentStatus() != AssignmentStatus.ACCEPTED) {
-
 			throw new BadRequestException("Delivery assignment must be accepted first");
 		}
 
 		if (shipment.getStatus() != ShipmentStatus.OUT_FOR_DELIVERY) {
-
 			throw new BadRequestException("Shipment must be out for delivery");
 		}
 
 		if (shipment.isDeliveryOtpVerified()) {
-
 			throw new BadRequestException("Delivery OTP has already been verified");
 		}
 
-		if (shipment.getDeliveryOtpHash() == null || shipment.getDeliveryOtpExpiresAt() == null) {
+		if (shipment.isDeliveryOtpLocked() || shipment.getDeliveryOtpAttempts() >= MAX_DELIVERY_OTP_ATTEMPTS) {
+			throw new BadRequestException("Delivery OTP is locked due to too many incorrect attempts");
+		}
 
+		if (shipment.getDeliveryOtpHash() == null || shipment.getDeliveryOtpExpiresAt() == null) {
 			throw new BadRequestException("Delivery OTP is not available");
 		}
 
-		if (LocalDateTime.now().isAfter(shipment.getDeliveryOtpExpiresAt())) {
-
+		if (!LocalDateTime.now().isBefore(shipment.getDeliveryOtpExpiresAt())) {
 			throw new BadRequestException("Delivery OTP has expired");
 		}
 
+		// Check the submitted OTP.
 		if (!deliveryOtpService.matches(otp, shipment.getDeliveryOtpHash())) {
 
-			throw new BadRequestException("Invalid delivery OTP");
+			int attempts = shipment.getDeliveryOtpAttempts() + 1;
+
+			shipment.setDeliveryOtpAttempts(attempts);
+
+			if (attempts >= MAX_DELIVERY_OTP_ATTEMPTS) {
+				shipment.setDeliveryOtpLocked(true);
+			}
+
+			// Save before throwing so the failed attempt is not lost.
+			shipment.setUpdatedAt(LocalDateTime.now());
+			shipmentRepository.save(shipment);
+
+			if (attempts >= MAX_DELIVERY_OTP_ATTEMPTS) {
+				throw new BadRequestException("Maximum delivery OTP attempts reached. OTP is now locked");
+			}
+
+			throw new BadRequestException(
+					"Invalid delivery OTP. Remaining attempts: " + (MAX_DELIVERY_OTP_ATTEMPTS - attempts));
 		}
 
+		// Correct OTP: verify and invalidate it.
 		shipment.setDeliveryOtpVerified(true);
+		shipment.setDeliveryOtpHash(null);
+		shipment.setDeliveryOtpExpiresAt(null);
+
+		shipment.setDeliveryOtpLocked(false);
 
 		shipment.setStatus(ShipmentStatus.DELIVERED);
-
 		shipment.setUpdatedAt(LocalDateTime.now());
 
 		addTrackingEvent(shipment, ShipmentStatus.DELIVERED, shipment.getReceiverAddress().getCity(),
 				"Shipment delivered successfully", deliveryAgent.getId(), "Delivery confirmed using OTP");
 
-		shipmentRepository.save(shipment);
+		Shipment savedShipment = shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_DELIVERED, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Shipment successfully delivered",
+				Map.of("newStatus", ShipmentStatus.DELIVERED.name()));
+
+		shipmentNotificationService.shipmentStatusUpdated(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber(), savedShipment.getStatus().name());
 	}
 
 	@Override
@@ -393,7 +488,6 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		ShipmentStatus currentStatus = shipment.getStatus();
 
 		if (!shipmentStatusService.isValidTransition(currentStatus, ShipmentStatus.FAILED_DELIVERY)) {
-
 			throw new BadRequestException(
 					"Delivery cannot be marked as failed from its current status: " + currentStatus);
 		}
@@ -418,13 +512,10 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		trackingHistory.setPerformedBy(deliveryAgent.getId());
 
 		if (currentAttemptNumber == 2) {
-
 			trackingHistory
 					.setDescription("Delivery failed - second attempt completed. Awaiting hub operator decision - "
 							+ request.getReason());
-
 		} else {
-
 			trackingHistory.setDescription("Delivery failed - first attempt - " + request.getReason());
 		}
 
@@ -441,7 +532,13 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 
 		shipment.setUpdatedAt(now);
 
-		shipmentRepository.save(shipment);
+		Shipment savedShipment = shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.FAILED_DELIVERY, AuditEntityType.SHIPMENT, savedShipment.getId(),
+				"Delivery attempt failed", Map.of("newStatus", ShipmentStatus.FAILED_DELIVERY.name()));
+
+		shipmentNotificationService.deliveryFailed(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber(), request.getReason().name());
 	}
 
 	private void addTrackingEvent(Shipment shipment, ShipmentStatus status, String location, String description,
@@ -543,4 +640,5 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 				savedShipment.getCodCollectionStatus(), savedShipment.getCodCollectedAt(),
 				savedShipment.getCodCollectedByAgentId(), savedShipment.getCodCollectionNotes());
 	}
+
 }

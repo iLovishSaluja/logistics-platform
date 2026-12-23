@@ -1,5 +1,9 @@
 package com.lovish.logistic.platform.service;
 
+import java.util.Map;
+
+import com.lovish.logistic.platform.enums.AuditAction;
+import com.lovish.logistic.platform.enums.AuditEntityType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -43,11 +47,16 @@ public class ShipmentServiceImpl implements ShipmentService {
 	private final PricingService pricingService;
 	private final ShipmentStatusService shipmentStatusService;
 	private final HubRepository hubRepository;
+	private final InvoiceService invoiceService;
 	private final AutomaticAssignmentService automaticAssignmentService;
+	private final ShipmentNotificationService shipmentNotificationService;
+	private final AuditLogService auditLogService;
 
 	public ShipmentServiceImpl(ShipmentRepository shipmentRepository, ShipmentMapper shipmentMapper,
 			UserRepository userRepository, PricingService pricingService, ShipmentStatusService shipmentStatusService,
-			HubRepository hubRepository, AutomaticAssignmentService automaticAssignmentService) {
+			HubRepository hubRepository, InvoiceService invoiceService,
+			AutomaticAssignmentService automaticAssignmentService,
+			ShipmentNotificationService shipmentNotificationService, AuditLogService auditLogService) {
 		super();
 		this.shipmentRepository = shipmentRepository;
 		this.shipmentMapper = shipmentMapper;
@@ -55,7 +64,10 @@ public class ShipmentServiceImpl implements ShipmentService {
 		this.pricingService = pricingService;
 		this.shipmentStatusService = shipmentStatusService;
 		this.hubRepository = hubRepository;
+		this.invoiceService = invoiceService;
 		this.automaticAssignmentService = automaticAssignmentService;
+		this.shipmentNotificationService = shipmentNotificationService;
+		this.auditLogService = auditLogService;
 	}
 
 	@Override
@@ -91,6 +103,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 				&& (request.getCodAmount() == null || request.getCodAmount().compareTo(BigDecimal.ZERO) <= 0)) {
 			throw new BadRequestException("COD amount is required for COD payment");
 		}
+
 		if (request.getPaymentMethod() == PaymentMethod.COD) {
 			shipment.setCodCollectionStatus(CodCollectionStatus.PENDING);
 		} else {
@@ -144,6 +157,16 @@ public class ShipmentServiceImpl implements ShipmentService {
 
 		// Save shipment
 		Shipment savedShipment = shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_CREATED, AuditEntityType.SHIPMENT, savedShipment.getId(),
+				"Customer created a new shipment",
+				Map.of("trackingNumber", savedShipment.getTrackingNumber(), "customerId", savedShipment.getCustomerId(),
+						"status", savedShipment.getStatus().name(), "originHubId", savedShipment.getCurrentHubId(),
+						"destinationHubId", savedShipment.getDestinationHubId()));
+
+		// PART 2: Notify the customer after successful shipment creation
+		shipmentNotificationService.shipmentCreated(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber());
 
 		// Automatically assign a delivery agent if enabled for the hub
 		automaticAssignmentService.automaticallyAssignShipment(savedShipment.getId());
@@ -207,6 +230,10 @@ public class ShipmentServiceImpl implements ShipmentService {
 
 		Shipment updatedShipment = shipmentRepository.save(shipment);
 
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_UPDATED, AuditEntityType.SHIPMENT,
+				updatedShipment.getId(), "Customer updated shipment details", Map.of("trackingNumber",
+						updatedShipment.getTrackingNumber(), "customerId", updatedShipment.getCustomerId()));
+
 		return shipmentMapper.toResponseDto(updatedShipment);
 	}
 
@@ -227,6 +254,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 			throw new BadRequestException("Shipment cannot be cancelled after pickup");
 		}
 
+		ShipmentStatus previousStatus = shipment.getStatus();
 		shipment.setStatus(ShipmentStatus.CANCELLED);
 
 		addTrackingEvent(shipment, ShipmentStatus.CANCELLED, shipment.getSenderAddress().getCity(),
@@ -235,6 +263,11 @@ public class ShipmentServiceImpl implements ShipmentService {
 		shipment.setUpdatedAt(LocalDateTime.now());
 
 		Shipment cancelledShipment = shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_CANCELLED, AuditEntityType.SHIPMENT,
+				cancelledShipment.getId(), "Customer cancelled shipment",
+				Map.of("previousStatus", previousStatus.name(), "newStatus", ShipmentStatus.CANCELLED.name(),
+						"customerId", cancelledShipment.getCustomerId()));
 
 		return shipmentMapper.toResponseDto(cancelledShipment);
 	}
@@ -320,6 +353,18 @@ public class ShipmentServiceImpl implements ShipmentService {
 
 		Shipment updatedShipment = shipmentRepository.save(shipment);
 
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_STATUS_CHANGED, AuditEntityType.SHIPMENT,
+				updatedShipment.getId(), "Shipment status changed from " + currentStatus + " to " + newStatus,
+				Map.of("previousStatus", currentStatus.name(), "newStatus", newStatus.name()));
+
+		if (newStatus == ShipmentStatus.CONFIRMED) {
+			invoiceService.generateInvoice(updatedShipment);
+		}
+
+		shipmentNotificationService.shipmentStatusUpdated(updatedShipment.getCustomerId(), updatedShipment.getId(),
+				updatedShipment.getTrackingNumber(), updatedShipment.getStatus().name());
+
 		return shipmentMapper.toResponseDto(updatedShipment);
 	}
+
 }

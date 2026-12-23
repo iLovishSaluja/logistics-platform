@@ -2,6 +2,7 @@ package com.lovish.logistic.platform.service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Map;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,8 @@ import com.lovish.logistic.platform.entity.TrackingHistory;
 import com.lovish.logistic.platform.entity.User;
 import com.lovish.logistic.platform.enums.AssignmentAction;
 import com.lovish.logistic.platform.enums.AssignmentStatus;
+import com.lovish.logistic.platform.enums.AuditAction;
+import com.lovish.logistic.platform.enums.AuditEntityType;
 import com.lovish.logistic.platform.enums.Role;
 import com.lovish.logistic.platform.enums.ShipmentStatus;
 import com.lovish.logistic.platform.exception.BadRequestException;
@@ -30,10 +33,13 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 	private final AssignmentHistoryService assignmentHistoryService;
 	private final DeliveryAttemptService deliveryAttemptService;
 	private final ShipmentStatusService shipmentStatusService;
+	private final ShipmentNotificationService shipmentNotificationService;
+	private final AuditLogService auditLogService;
 
 	public HubOperatorServiceImpl(ShipmentRepository shipmentRepository, UserRepository userRepository,
 			HubRepository hubRepository, AssignmentHistoryService assignmentHistoryService,
-			DeliveryAttemptService deliveryAttemptService, ShipmentStatusService shipmentStatusService) {
+			DeliveryAttemptService deliveryAttemptService, ShipmentStatusService shipmentStatusService,
+			ShipmentNotificationService shipmentNotificationService, AuditLogService auditLogService) {
 		super();
 		this.shipmentRepository = shipmentRepository;
 		this.userRepository = userRepository;
@@ -41,6 +47,8 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 		this.assignmentHistoryService = assignmentHistoryService;
 		this.deliveryAttemptService = deliveryAttemptService;
 		this.shipmentStatusService = shipmentStatusService;
+		this.shipmentNotificationService = shipmentNotificationService;
+		this.auditLogService = auditLogService;
 	}
 
 	@Override
@@ -93,6 +101,7 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 		// 8. Get Delivery Agent
 		User deliveryAgent = userRepository.findById(normalizedDeliveryAgentId).orElseThrow(
 				() -> new ResourceNotFoundException("Delivery agent not found with id: " + normalizedDeliveryAgentId));
+
 		// 9. Verify selected user is a Delivery Agent
 		if (deliveryAgent.getRole() != Role.DELIVERY_AGENT) {
 			throw new BadRequestException("Selected user is not a delivery agent");
@@ -100,7 +109,6 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 
 		// 10. Verify Delivery Agent belongs to same Hub
 		if (deliveryAgent.getHubId() == null || !deliveryAgent.getHubId().equals(hub.getId())) {
-
 			throw new BadRequestException("Delivery agent does not belong to your hub");
 		}
 
@@ -111,7 +119,6 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 
 		// 12. Shipment must be assignable
 		if (shipment.getStatus() != ShipmentStatus.CREATED && shipment.getStatus() != ShipmentStatus.CONFIRMED) {
-
 			throw new BadRequestException("Shipment cannot be assigned in its current status: " + shipment.getStatus());
 		}
 
@@ -120,10 +127,19 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 		shipment.setAssignmentStatus(AssignmentStatus.PENDING);
 		shipment.setUpdatedAt(LocalDateTime.now());
 
-		shipmentRepository.save(shipment);
+		Shipment savedShipment = shipmentRepository.save(shipment);
 
-		assignmentHistoryService.recordAssignment(shipment.getId(), normalizedDeliveryAgentId, null,
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_ASSIGNED, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Hub operator assigned shipment to delivery agent",
+				Map.of("deliveryAgentId", normalizedDeliveryAgentId));
+
+		// Record assignment history
+		assignmentHistoryService.recordAssignment(savedShipment.getId(), normalizedDeliveryAgentId, null,
 				hubOperator.getId(), AssignmentAction.ASSIGNED, hub.getId(), null, null);
+
+		// PART 2, STEP 5: Notify customer of initial assignment
+		shipmentNotificationService.deliveryAssigned(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber());
 	}
 
 	@Override
@@ -185,7 +201,6 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 
 		// 11. Verify new Delivery Agent belongs to same Hub
 		if (deliveryAgent.getHubId() == null || !deliveryAgent.getHubId().equals(hub.getId())) {
-
 			throw new BadRequestException("Delivery agent does not belong to your hub");
 		}
 
@@ -202,7 +217,6 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 		// 14. Shipment must be in a valid reassignment state
 		if (shipment.getStatus() != ShipmentStatus.CREATED && shipment.getStatus() != ShipmentStatus.CONFIRMED
 				&& shipment.getStatus() != ShipmentStatus.FAILED_DELIVERY) {
-
 			throw new BadRequestException(
 					"Shipment cannot be reassigned in its current status: " + shipment.getStatus());
 		}
@@ -214,10 +228,20 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 		shipment.setAssignmentStatus(AssignmentStatus.PENDING);
 		shipment.setUpdatedAt(LocalDateTime.now());
 
-		shipmentRepository.save(shipment);
+		Shipment savedShipment = shipmentRepository.save(shipment);
 
-		assignmentHistoryService.recordAssignment(shipment.getId(), normalizedDeliveryAgentId, previousDeliveryAgentId,
-				hubOperator.getId(), AssignmentAction.REASSIGNED, hub.getId(), null, null);
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_REASSIGNED, AuditEntityType.SHIPMENT,
+				savedShipment.getId(), "Hub operator reassigned shipment to another delivery agent",
+				Map.of("previousDeliveryAgentId", previousDeliveryAgentId == null ? "NONE" : previousDeliveryAgentId,
+						"newDeliveryAgentId", normalizedDeliveryAgentId));
+
+		// Record assignment history
+		assignmentHistoryService.recordAssignment(savedShipment.getId(), normalizedDeliveryAgentId,
+				previousDeliveryAgentId, hubOperator.getId(), AssignmentAction.REASSIGNED, hub.getId(), null, null);
+
+		// PART 2, STEP 5: Notify customer of reassignment
+		shipmentNotificationService.deliveryReassigned(savedShipment.getCustomerId(), savedShipment.getId(),
+				savedShipment.getTrackingNumber());
 	}
 
 	@Override
@@ -304,6 +328,11 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 
 		shipmentRepository.save(shipment);
 
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_REASSIGNED, AuditEntityType.SHIPMENT, shipment.getId(),
+				"Hub operator assigned shipment for another delivery attempt",
+				Map.of("previousDeliveryAgentId", previousDeliveryAgentId == null ? "NONE" : previousDeliveryAgentId,
+						"newDeliveryAgentId", normalizedDeliveryAgentId));
+
 		// 15. Record retry assignment
 		assignmentHistoryService.recordAssignment(shipment.getId(), normalizedDeliveryAgentId, previousDeliveryAgentId,
 				hubOperator.getId(), AssignmentAction.REASSIGNED, hub.getId(), "Delivery retry after failed attempt",
@@ -384,6 +413,10 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 		shipment.setUpdatedAt(now);
 
 		shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_PICKUP_FROM_HUB, AuditEntityType.SHIPMENT,
+				shipment.getId(), "Shipment made available for pickup from hub",
+				Map.of("newStatus", ShipmentStatus.PICKUP_FROM_HUB.name()));
 	}
 
 	@Override
@@ -496,6 +529,9 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 
 		// 16. Save shipment
 		shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_RECEIVED_AT_HUB, AuditEntityType.SHIPMENT,
+				shipment.getId(), "Shipment received at destination hub", Map.of("hubId", hub.getId()));
 	}
 
 	@Override
@@ -550,6 +586,9 @@ public class HubOperatorServiceImpl implements HubOperatorService {
 		shipment.setUpdatedAt(LocalDateTime.now());
 
 		shipmentRepository.save(shipment);
+
+		auditLogService.logActivitySafely(AuditAction.SHIPMENT_DISPATCHED_FROM_HUB, AuditEntityType.SHIPMENT,
+				shipment.getId(), "Shipment dispatched from hub towards destination", Map.of("hubId", hub.getId()));
 	}
 
 	private void addTrackingEvent(Shipment shipment, ShipmentStatus status, String location, String description,

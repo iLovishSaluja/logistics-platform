@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import com.lovish.logistic.platform.enums.AssignmentStatus;
@@ -16,6 +18,14 @@ import com.lovish.logistic.platform.enums.Priority;
 import com.lovish.logistic.platform.enums.ShipmentStatus;
 import com.lovish.logistic.platform.enums.ShipmentType;
 
+@CompoundIndexes({ @CompoundIndex(name = "shipment_created_idx", def = "{'createdAt': -1}"),
+		@CompoundIndex(name = "shipment_customer_created_idx", def = "{'customerId': 1, 'createdAt': -1}"),
+		@CompoundIndex(name = "shipment_customer_status_idx", def = "{'customerId': 1, 'status': 1, 'createdAt': -1}"),
+		@CompoundIndex(name = "shipment_status_created_idx", def = "{'status': 1, 'createdAt': -1}"),
+		@CompoundIndex(name = "shipment_agent_created_idx", def = "{'assignedDeliveryAgentId': 1, 'createdAt': -1}"),
+		@CompoundIndex(name = "shipment_current_hub_idx", def = "{'currentHubId': 1, 'createdAt': -1}"),
+		@CompoundIndex(name = "shipment_destination_hub_idx", def = "{'destinationHubId': 1, 'createdAt': -1}"),
+		@CompoundIndex(name = "shipment_priority_created_idx", def = "{'priority': 1, 'createdAt': -1}") })
 public class Shipment {
 
 	private String id;
@@ -45,6 +55,10 @@ public class Shipment {
 	private String deliveryOtpHash;
 
 	private LocalDateTime deliveryOtpExpiresAt;
+
+	private int deliveryOtpAttempts = 0;
+
+	private boolean deliveryOtpLocked = false;
 
 	private boolean deliveryOtpVerified;
 
@@ -85,12 +99,13 @@ public class Shipment {
 			PackageDetails packageDetails, Priority priority, BigDecimal cost, ShipmentStatus status,
 			String currentHubId, String destinationHubId, String assignedDeliveryAgentId,
 			AssignmentStatus assignmentStatus, String deliveryOtpHash, LocalDateTime deliveryOtpExpiresAt,
-			boolean deliveryOtpVerified, BigDecimal shippingCost, BigDecimal codAmount, PaymentMethod paymentMethod,
-			PaymentStatus paymentStatus, PaymentPayer paymentPayer, ShipmentType shipmentType,
-			BigDecimal codCollectedAmount, LocalDateTime codCollectedAt, String codCollectedByAgentId,
-			String codCollectionNotes, CodSettlementStatus codSettlementStatus, LocalDateTime codSettledAt,
-			String codSettledByAdminId, String codSettlementNotes, CodCollectionStatus codCollectionStatus,
-			LocalDateTime createdAt, LocalDateTime updatedAt, List<TrackingHistory> trackingHistory) {
+			int deliveryOtpAttempts, boolean deliveryOtpLocked, boolean deliveryOtpVerified, BigDecimal shippingCost,
+			BigDecimal codAmount, PaymentMethod paymentMethod, PaymentStatus paymentStatus, PaymentPayer paymentPayer,
+			ShipmentType shipmentType, BigDecimal codCollectedAmount, LocalDateTime codCollectedAt,
+			String codCollectedByAgentId, String codCollectionNotes, CodSettlementStatus codSettlementStatus,
+			LocalDateTime codSettledAt, String codSettledByAdminId, String codSettlementNotes,
+			CodCollectionStatus codCollectionStatus, LocalDateTime createdAt, LocalDateTime updatedAt,
+			List<TrackingHistory> trackingHistory) {
 		super();
 		this.id = id;
 		this.trackingNumber = trackingNumber;
@@ -107,6 +122,8 @@ public class Shipment {
 		this.assignmentStatus = assignmentStatus;
 		this.deliveryOtpHash = deliveryOtpHash;
 		this.deliveryOtpExpiresAt = deliveryOtpExpiresAt;
+		this.deliveryOtpAttempts = deliveryOtpAttempts;
+		this.deliveryOtpLocked = deliveryOtpLocked;
 		this.deliveryOtpVerified = deliveryOtpVerified;
 		this.shippingCost = shippingCost;
 		this.codAmount = codAmount;
@@ -399,4 +416,21 @@ public class Shipment {
 	public void setCodSettlementNotes(String codSettlementNotes) {
 		this.codSettlementNotes = codSettlementNotes;
 	}
+
+	public int getDeliveryOtpAttempts() {
+		return deliveryOtpAttempts;
+	}
+
+	public void setDeliveryOtpAttempts(int deliveryOtpAttempts) {
+		this.deliveryOtpAttempts = deliveryOtpAttempts;
+	}
+
+	public boolean isDeliveryOtpLocked() {
+		return deliveryOtpLocked;
+	}
+
+	public void setDeliveryOtpLocked(boolean deliveryOtpLocked) {
+		this.deliveryOtpLocked = deliveryOtpLocked;
+	}
+
 }

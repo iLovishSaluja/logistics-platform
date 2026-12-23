@@ -56,11 +56,11 @@ public class ShipmentController {
 		return ResponseEntity.ok(shipmentService.getShipmentByTrackingNumber(trackingNumber));
 	}
 
-	@GetMapping("/my")
-	public ResponseEntity<List<ShipmentSummaryDto>> getMyShipments() {
-
-		return ResponseEntity.ok(shipmentService.getMyShipments());
-	}
+//	@GetMapping("/my")
+//	public ResponseEntity<List<ShipmentSummaryDto>> getMyShipments() {
+//
+//		return ResponseEntity.ok(shipmentService.getMyShipments());
+//	}
 
 	@PutMapping("/{id}")
 	public ResponseEntity<ShipmentResponseDto> updateShipment(@PathVariable String id,

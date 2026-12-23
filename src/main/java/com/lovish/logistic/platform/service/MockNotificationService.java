@@ -1,19 +1,25 @@
+
 package com.lovish.logistic.platform.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
-import com.lovish.logistic.platform.service.NotificationService;
-
 @Service
-public class MockNotificationService implements NotificationService {
+@Profile("!dev")
+public class MockNotificationService implements DeliveryOtpNotificationService {
 
-	private static final Logger log = LoggerFactory.getLogger(MockNotificationService.class);
+	private static final Logger logger = LoggerFactory.getLogger(MockNotificationService.class);
 
 	@Override
 	public void sendDeliveryOtp(String phoneNumber, String otp) {
 
-		log.info("MOCK SMS | Delivery OTP sent to {} | OTP: {}", phoneNumber, otp);
+		logger.info("DEV OTP notification requested for phone ending in {}",
+				phoneNumber == null || phoneNumber.length() < 4 ? "****"
+						: phoneNumber.substring(phoneNumber.length() - 4));
+
+		// TEMPORARY: Remove immediately after local testing.
+		logger.info("TEMP DEV TEST OTP: {}", otp);
 	}
 }

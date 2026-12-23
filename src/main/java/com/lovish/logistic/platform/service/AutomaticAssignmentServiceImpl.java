@@ -1,5 +1,9 @@
 package com.lovish.logistic.platform.service;
 
+import java.util.Map;
+
+import com.lovish.logistic.platform.enums.AuditAction;
+import com.lovish.logistic.platform.enums.AuditEntityType;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -27,14 +31,19 @@ public class AutomaticAssignmentServiceImpl implements AutomaticAssignmentServic
 	private final UserRepository userRepository;
 	private final HubRepository hubRepository;
 	private final AssignmentHistoryService assignmentHistoryService;
+	private final ShipmentNotificationService shipmentNotificationService;
+	private final AuditLogService auditLogService;
 
 	public AutomaticAssignmentServiceImpl(ShipmentRepository shipmentRepository, UserRepository userRepository,
-			HubRepository hubRepository, AssignmentHistoryService assignmentHistoryService) {
-
+			HubRepository hubRepository, AssignmentHistoryService assignmentHistoryService,
+			ShipmentNotificationService shipmentNotificationService, AuditLogService auditLogService) {
+		super();
 		this.shipmentRepository = shipmentRepository;
 		this.userRepository = userRepository;
 		this.hubRepository = hubRepository;
 		this.assignmentHistoryService = assignmentHistoryService;
+		this.shipmentNotificationService = shipmentNotificationService;
+		this.auditLogService = auditLogService;
 	}
 
 	@Override
@@ -94,6 +103,10 @@ public class AutomaticAssignmentServiceImpl implements AutomaticAssignmentServic
 		shipment.setUpdatedAt(now);
 
 		shipmentRepository.save(shipment);
+
+		auditLogService.logSystemActivitySafely(AuditAction.DELIVERY_AGENT_ASSIGNED, AuditEntityType.SHIPMENT,
+				shipment.getId(), "Delivery agent automatically assigned based on workload", Map.of("deliveryAgentId",
+						selectedAgent.getId(), "hubId", shipment.getCurrentHubId(), "assignmentType", "AUTOMATIC"));
 
 		assignmentHistoryService.recordAssignment(shipment.getId(), selectedAgent.getId(), null, "SYSTEM",
 				AssignmentAction.ASSIGNED, shipment.getCurrentHubId(), "Automatic assignment",

@@ -1,10 +1,12 @@
 package com.lovish.logistic.platform.repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import com.lovish.logistic.platform.entity.Shipment;
@@ -42,4 +44,25 @@ public interface ShipmentRepository extends MongoRepository<Shipment, String> {
 
 	List<Shipment> findByPaymentMethod(PaymentMethod paymentMethod);
 
+	long countByStatus(ShipmentStatus status);
+
+	long countByStatusIn(Collection<ShipmentStatus> statuses);
+
+	long countByPaymentMethod(PaymentMethod paymentMethod);
+
+	long countByPaymentMethodAndCodCollectionStatus(PaymentMethod paymentMethod,
+			CodCollectionStatus codCollectionStatus);
+
+	// List<Shipment>
+	// findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(LocalDateTime startDate,
+	// LocalDateTime endDate);
+	@Query("{ 'createdAt': { '$gte': ?0, '$lt': ?1 } }")
+	List<Shipment> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+
+//	List<Shipment> findByCodCollectedAtGreaterThanEqualAndCodCollectedAtLessThanAndCodCollectionStatus(
+//			LocalDateTime startDate, LocalDateTime endDate, CodCollectionStatus status);
+
+	@Query("{ 'codCollectedAt': { '$gte': ?0, '$lt': ?1 }, 'codCollectionStatus': ?2 }")
+	List<Shipment> findByCodCollectedAtBetweenAndStatus(LocalDateTime start, LocalDateTime end,
+			CodCollectionStatus status);
 }
