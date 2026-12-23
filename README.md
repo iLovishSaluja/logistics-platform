@@ -1,22 +1,29 @@
 # 🚚 Logistics Platform
 ### Production-Oriented Logistics & Shipment Management Backend
 <p align="center">
+
 A modular logistics and shipment management backend built with **Java 17**, **Spring Boot 3.2.5**, **Spring Security**, and **MongoDB**. The platform covers customer authentication, shipment creation and tracking, server-side pricing, hub operations, delivery-agent workflows, OTP-verified delivery, failed-delivery handling, automatic assignment, online payments, Cash on Delivery (COD), invoices, ratings, audit logs, search and pagination, analytics, and CSV report exports.
+
 </p>
 <p align="center">
+
 ![Java 17](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
 ![Spring Security](https://img.shields.io/badge/Spring%20Security-Enabled-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
 ![Maven](https://img.shields.io/badge/Maven-Build-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)
+
 </p>
 <p align="center">
+
 ![JWT](https://img.shields.io/badge/JWT-Authentication-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
 ![Google OAuth 2.0](https://img.shields.io/badge/Google-OAuth%202.0-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![Razorpay](https://img.shields.io/badge/Razorpay-Payments-0C2451?style=for-the-badge)
 ![REST API](https://img.shields.io/badge/REST-API-02569B?style=for-the-badge)
 ![Postman](https://img.shields.io/badge/Postman-API%20Testing-FF6C37?style=for-the-badge&logo=postman&logoColor=white)
+
 </p>
+
 ---
 ## 📖 Table of Contents
 - [Project Overview](#-project-overview)
@@ -55,6 +62,7 @@ A modular logistics and shipment management backend built with **Java 17**, **Sp
 - [Roadmap](#-remaining-work-and-roadmap)
 - [Contributing](#-contributing)
 - [Author](#-author)
+
 ---
 ## 📌 Project Overview
 The Logistics Platform is a backend system for managing parcel movement from shipment creation to final delivery. It models the operational responsibilities of customers, administrators, hub operators, and delivery agents. The backend exposes REST APIs for each role and protects sensitive operations through Spring Security and method-level authorization. Shipment state, assignment state, payment state, COD collection state, and COD settlement state are handled as related but distinct business concepts.
@@ -78,6 +86,7 @@ The Logistics Platform is a backend system for managing parcel movement from shi
 - Provide in-app notification records and notification management APIs.
 ### 🧭 Scope
 This repository contains the backend application. A customer-facing or staff-facing frontend is not included in the current project ZIP. Real external notification delivery is the remaining backend integration task. The README distinguishes implemented backend functionality from those two remaining deliverables.
+
 ---
 ## 📊 Project Status
 ### Status Legend
@@ -109,6 +118,24 @@ This repository contains the backend application. A customer-facing or staff-fac
 | Frontend | ⏳ Pending | UI is not part of the current backend repository. |
 ### Important Project Status Note
 The backend feature set is treated as complete for the current development milestone, except real external notification delivery. The notification database model and in-app notification endpoints are already present. The frontend is a separate remaining deliverable. Do not interpret the notification status as meaning that all notification-related code is absent.
+
+---
+
+## 🧭 Development Phases (13–22)
+
+| Phase | Features Added | Not Yet Included |
+|---|---|---|
+| 13 — Customer Features | Paginated shipment list, status filter, tracking history, invoices, ratings, in-app notifications. | Profile management, change password, forgot password. |
+| 14 — Admin System | Hub and pricing management, shipment search, emergency assignment, COD settlement, reports. | User and role management, emergency status override, audit log viewer. |
+| 15 — Hub Operator | Hub ownership checks, receive, dispatch, assign, reassign, retry, pickup from hub. | Incoming shipment view, hub inventory, hub dashboard. |
+| 16 — Notifications | In-app notifications for shipment, assignment, failed delivery, and OTP events. | Real email, SMS, and push delivery. |
+| 17 — Invoice and Receipt | Invoice generation, numbering, snapshots, and lookup. | PDF generation and download. |
+| 18 — Rating and Feedback | One rating per delivered shipment by its owner, admin statistics. | — |
+| 19 — Reports and Analytics | Dashboard, shipment, revenue, trend, and COD reports with CSV export. | Average delivery time, hub performance. |
+| 20 — Audit Logs | Dedicated audit log recorded from operational services. | — |
+| 21 — Search and Filtering | Admin multi-filter search, customer pagination, MongoDB indexes. | — |
+| 22 — Production Engineering | Security, validation, exception handling, logging, service tests. | Swagger, Docker, deployment, wider test coverage, security hardening. |
+
 ---
 ## 🛠️ Technology Stack
 | Technology | Usage |
@@ -130,6 +157,7 @@ The backend feature set is treated as complete for the current development miles
 | Postman | Manual API verification. |
 ### Build Configuration
 The Maven project uses the Spring Boot parent version `3.2.5`. The Java compiler target is configured through the Maven property `java.version` with value `17`. The Maven artifact is named `logistics-platform`. The application name is `logistics-platform`. The configured HTTP server port is `8081`.
+
 ---
 ## 🏗️ Architecture
 The project follows a layered modular-monolith architecture. The application is deployed as one Spring Boot service while keeping responsibilities separated by package and service boundary.
@@ -184,6 +212,7 @@ Service Layer
 - Prefer explicit state transitions over arbitrary status updates.
 ### Modular Monolith Design
 The application is one deployable backend service. Modules are separated by domain responsibilities rather than by separate deployable microservices. This keeps local development and testing manageable. It also leaves room to extract high-volume capabilities into separate services later if operational needs justify that complexity.
+
 ---
 ## 🧩 Core Modules
 | Module | Main responsibility |
@@ -206,6 +235,7 @@ The application is one deployable backend service. Modules are separated by doma
 | Analytics | Dashboard and operational/payment reports. |
 | Export | CSV downloads for supported reports. |
 | Notifications | In-app notification records and customer notification APIs. |
+
 ---
 ## 🔐 Authentication and Authorization
 The application supports local authentication and Google OAuth 2.0 login.
@@ -232,6 +262,7 @@ The Google authorization endpoint is provided by Spring Security OAuth2 Client.
 - Invalid or missing credentials should not be treated as an authenticated user.
 - Role-specific operations are guarded by URL rules and method-level annotations.
 - The backend should not rely on frontend route hiding as an authorization mechanism.
+
 ---
 ## 👥 User Roles
 The platform defines the following application roles.
@@ -245,6 +276,7 @@ The platform defines the following application roles.
 A customer must not access another customer's private shipment data. A hub operator must operate within the assigned hub's ownership boundary. A delivery agent must act on shipments assigned to that agent. An administrator has privileged operational access. The application uses both URL-level access rules and method-level authorization where configured.
 ### Role Naming
 The security configuration uses Spring Security role conventions. For example, `hasRole('ADMIN')` checks for the authority `ROLE_ADMIN`. Clients should not send role values as proof of authorization. The backend derives authenticated identity and authorities from the security context.
+
 ---
 ## 👤 User Management
 User identity is represented by the `User` entity. The user repository provides persistence operations for user records. The authentication service handles local registration and login. The custom user details service integrates application users with Spring Security. User DTOs are used for registration, authentication, and user responses.
@@ -262,6 +294,7 @@ User identity is represented by the `User` entity. The user repository provides 
 - Administrative role changes must be restricted to authorized staff workflows.
 - A customer-facing endpoint must use the authenticated principal for ownership checks.
 - Do not accept a customer ID from the request body as the sole ownership proof.
+
 ---
 ## 📦 Shipment Management
 The shipment module is the central business domain of the application. A shipment stores sender and receiver information, package information, pricing information, operational state, tracking identity, and payment/COD details where applicable.
@@ -277,6 +310,7 @@ The shipment module is the central business domain of the application. A shipmen
 - Filter the customer's shipment list by status.
 - Retrieve invoice information associated with a shipment.
 - Submit a rating after successful delivery.
+- Choose a delivery priority: `STANDARD`, `EXPRESS`, or `URGENT`.
 ### Shipment Creation
 The customer submits sender, receiver, package, and shipment-related details. The backend validates the request. The backend calculates the price through the pricing service. The shipment service persists the shipment. A tracking number is associated with the shipment for subsequent tracking operations. An invoice snapshot can be generated through the invoice workflow. The shipment-created notification record is created through the in-app notification service where the event integration is invoked.
 ### Shipment Ownership
@@ -285,6 +319,7 @@ A customer may access only their own shipment records through customer operation
 Updates are restricted to supported shipment fields and lifecycle rules. A client should not directly overwrite protected fields such as calculated pricing, internal assignment information, or trusted lifecycle metadata. The service layer validates whether the requested update is permitted for the shipment's current state.
 ### Shipment Cancellation
 Cancellation is performed through the shipment cancellation operation. The backend validates whether the shipment is eligible for cancellation. A cancelled shipment must not continue through the normal delivery lifecycle. Payment and refund handling must follow the applicable payment workflow.
+
 ---
 ## 🔄 Shipment Lifecycle
 The shipment lifecycle represents the operational progress of a parcel. The current domain includes the following principal states.
@@ -324,12 +359,14 @@ RETURNED
 | `CANCELLED` | Shipment has been cancelled through an allowed workflow. |
 | `FAILED_DELIVERY` | A delivery attempt has failed. |
 | `RETURNED` | Shipment has entered or completed the return workflow. |
+| `PICKUP_FROM_HUB` | After a failed delivery, the parcel is held for collection from the hub. |
 ### State Transition Rules
 Shipment transitions are handled through service-level business logic. The application should reject invalid transitions. The delivery agent workflow exposes specific actions rather than permitting arbitrary status assignment. The hub operator workflow handles receiving and dispatch operations. The administrator has a separate privileged assignment and emergency workflow.
 ### Terminal and Exceptional States
 `DELIVERED` represents successful completion of the delivery process. `CANCELLED` represents a cancelled shipment. `RETURNED` represents a return path. `FAILED_DELIVERY` records an unsuccessful delivery outcome and may be followed by a controlled retry or return decision depending on the workflow. A terminal or exceptional state must not be treated as an ordinary active shipment state.
 ### Status History
 Status changes are reflected in shipment tracking history. The tracking history records the shipment's progression and associated operational details. Use the tracking history endpoint to inspect the recorded timeline.
+
 ---
 ## 💰 Server-Side Pricing Engine
 Shipment pricing is calculated by backend services. The client may request an estimate, but the backend remains authoritative for the calculated amount.
@@ -352,6 +389,7 @@ Administrators can create pricing configuration through the protected pricing AP
 | POST | `/api/shipments/estimate` | Authenticated | Calculate an estimate for shipment details. |
 ### Pricing Integrity
 Never trust a total amount supplied by the browser. Never use a client-provided price as the source of truth for invoice or payment amount. Recalculate or retrieve the trusted backend amount before creating a payment order. Store the pricing snapshot required for the shipment's commercial record.
+
 ---
 ## 🏢 Hub Management
 Hubs represent operational locations in the logistics network. The hub entity stores the hub's operational identity and relationships. Administrators manage hubs through `/api/admin/hubs`.
@@ -377,6 +415,7 @@ Hubs represent operational locations in the logistics network. The hub entity st
 A hub operator is associated with a hub. Hub-level operations must validate the operator's assigned hub. A hub operator should not be able to manipulate shipments belonging to an unrelated hub. The service layer is responsible for applying this ownership rule.
 ### Hub Operations
 Hub operators can receive shipments and dispatch shipments. They can assign or reassign shipments to delivery agents according to the implemented workflow. They can retry assignment after a failed delivery workflow. They can mark a shipment for pickup from the hub where the workflow requires it. They can enable or disable automatic assignment through the hub operation endpoint.
+
 ---
 ## 🧑‍💼 Hub Operator Operations
 Hub operator endpoints are grouped under `/api/hub`. The security configuration permits the hub operator role and administrator role at the URL level. Individual methods apply additional role restrictions where configured.
@@ -400,6 +439,7 @@ The request uses `AutomaticAssignmentToggleRequestDto`. The request contains the
 5. Assign or reassign a delivery agent when required.
 6. Dispatch the shipment when it is ready to leave the hub.
 7. Use retry or pickup-from-hub operations only when the business rules allow them.
+
 ---
 ## 🚚 Assignment and Workload Balancing
 Shipment assignment determines which delivery agent is responsible for a delivery task. Assignment data is separate from the shipment's primary status. The platform supports administrative assignment, hub operator assignment, reassignment, retry, and automatic assignment.
@@ -425,6 +465,7 @@ Automatic assignment is implemented through the automatic assignment service. Th
 The backend validates the shipment and agent relationship. The backend checks whether the requested operation is allowed for the shipment's current workflow state. The hub boundary is enforced for hub-operator operations. The authenticated role is checked before the operation is executed.
 ### Assignment State Separation
 Shipment status answers: where is the parcel in its lifecycle? Assignment status answers: what is the state of the delivery-agent assignment? These concepts should not be collapsed into one field. Keeping them separate allows the system to represent an in-transit shipment with an assignment that has been accepted, rejected, or reassigned.
+
 ---
 ## 🚛 Delivery Agent Workflow
 Delivery-agent endpoints are grouped under `/api/delivery`. The controller is protected for the `DELIVERY_AGENT` role.
@@ -462,6 +503,7 @@ The agent uses explicit operations to progress a shipment. The service validates
 The delivery endpoint accepts a `DeliveryOtpVerificationRequestDto` request. The submitted OTP is passed to the delivery-agent service. The service verifies the OTP before completing the delivery operation. A successful delivery endpoint returns a no-content response.
 ### Agent Performance
 The statistics endpoint returns an `AgentPerformanceStatsDto`. The service calculates performance for the currently authenticated agent. Do not use another agent's identifier as a substitute for the authenticated principal.
+
 ---
 ## 🔐 OTP-Based Delivery Verification
 The delivery completion endpoint requires OTP verification. The delivery agent submits the OTP through the delivery endpoint. The backend validates the OTP through the delivery OTP service. Only a valid OTP should allow the shipment to be marked delivered.
@@ -474,6 +516,7 @@ Authorization: Bearer <delivery-agent-token>
 The request body is represented by `DeliveryOtpVerificationRequestDto`. The exact JSON field names should be taken from that DTO in the source code when building a Postman request.
 ### OTP Integration Note
 The current project includes a delivery OTP service abstraction and notification-related implementation. The current source includes a mock OTP notification implementation that logs a test OTP in its configured profile. That logging implementation is a development/testing mechanism, not a production SMS provider. Do not expose OTP values in production logs. A real SMS provider should be integrated before production use of OTP delivery.
+
 ---
 ## 🧪 Failed Delivery Handling
 Failed delivery is represented as an explicit operational outcome. The delivery agent records a failed attempt through the dedicated endpoint. The request is represented by `FailedDeliveryRequestDto`. The failed-delivery reason is represented by the `FailedDeliveryReason` enum. The delivery-attempt model stores attempt-related information.
@@ -505,6 +548,7 @@ This operation records the pickup-from-hub decision for an eligible shipment.
 - Validate the authenticated agent's assignment.
 - Use the hub retry workflow for reassignment.
 - Keep the failure reason available for operational review.
+
 ---
 ## 📍 Shipment Tracking
 Each shipment has a tracking identifier used for shipment lookup. The public tracking lookup is separate from private customer shipment retrieval. The tracking service returns a tracking response DTO. Tracking history is represented through tracking history DTOs.
@@ -517,6 +561,7 @@ Each shipment has a tracking identifier used for shipment lookup. The public tra
 The tracking response may include shipment tracking identity and current shipment status. Tracking history represents the recorded progression of the shipment. The exact response fields are defined by `ShipmentTrackingResponseDto` and `TrackingHistoryDto`.
 ### Tracking Privacy
 Only expose information intended for tracking users. Do not return private customer account data or internal staff information through public tracking responses. Use the dedicated authenticated shipment retrieval endpoint for customer-private details.
+
 ---
 ## 💳 Payments and COD
 The platform supports online payment workflows and Cash on Delivery. Payment records are represented by the `OnlinePayment` entity. Payment state is represented by payment-related enums. COD collection and settlement are modeled separately from online payment transactions.
@@ -546,6 +591,7 @@ The values are optional in the checked-in properties file but must be configured
 - Handle refunds through the administrative payment workflow.
 ### Payment Status Concepts
 The payment domain defines payment status and refund status enums. The exact values are represented by `PaymentStatus` and `RefundStatus`. The application should use these enums consistently rather than introducing ad-hoc strings.
+
 ---
 ## 💵 Cash on Delivery (COD)
 COD allows the customer to pay the delivery amount in cash at the time of delivery. COD collection is handled by the assigned delivery agent. COD settlement is handled through administrative settlement operations.
@@ -570,6 +616,7 @@ COD collection and COD settlement are different events. Collection records the a
 - Settlement is an administrative operation.
 - A settled COD record must not be treated as pending.
 - Reports should distinguish collected, settled, and pending amounts.
+
 ---
 ## 🧾 Invoice Management
 The invoice module provides invoice data associated with shipments. The `Invoice` entity represents persisted invoice information. Invoice number generation is handled by the invoice number service. Invoice snapshot handling is separated into the invoice snapshot service. Invoice creation and retrieval are implemented through dedicated services.
@@ -580,6 +627,8 @@ The invoice module provides invoice data associated with shipments. The `Invoice
 - Retrieve an invoice by invoice identifier.
 - Retrieve an invoice by shipment identifier.
 - Retrieve an invoice by invoice number.
+- Generate the invoice automatically when a shipment is confirmed.
+- Assign sequential invoice numbers.
 ### Invoice APIs
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -590,6 +639,7 @@ The invoice module provides invoice data associated with shipments. The `Invoice
 Invoice information is based on the invoice entity and snapshot service. The snapshot is intended to preserve the relevant commercial details for the invoice record. Use the invoice DTO/entity implementation as the source of truth for exact persisted field names.
 ### Invoice Output Note
 The current controller exposes invoice retrieval endpoints. The current controller does not expose a PDF download endpoint. Do not describe PDF invoice rendering or PDF download as implemented unless that functionality is added separately.
+
 ---
 ## ⭐ Ratings and Feedback
 Customers can submit feedback for eligible delivered shipments. The rating entity is persisted in the `ratings` collection. The rating request and response are represented by `RatingRequestDto` and `RatingResponseDto`.
@@ -612,6 +662,7 @@ Customers can submit feedback for eligible delivered shipments. The rating entit
 | GET | `/api/admin/ratings/statistics` | Retrieve rating statistics. |
 ### Rating Validation
 The service checks the authenticated customer identity. The service validates shipment ownership. The service validates delivered status. The persistence layer protects against duplicate shipment ratings. The API should return a meaningful error when a rating is not allowed.
+
 ---
 ## 🧾 Audit Logs
 The audit module records important operational actions. The `AuditLog` entity represents audit log records. The audit action and entity type are represented by enums. The repository and service provide persistence and operational integration.
@@ -625,6 +676,7 @@ The audit module records important operational actions. The `AuditLog` entity re
 The exact stored field names are defined by the `AuditLog` entity.
 ### Audit Coverage
 The audit service is integrated with operational workflows in the current source. Assignment history and shipment tracking history provide additional domain-specific timelines. Audit logs are not a replacement for shipment tracking history. Audit logs describe system actions; tracking history describes shipment progress.
+Audit entries are recorded from the shipment, administrative assignment, hub operator, delivery agent, and automatic assignment services.
 ### Audit Design Rules
 - Record important privileged actions.
 - Preserve actor identity where available.
@@ -632,6 +684,7 @@ The audit service is integrated with operational workflows in the current source
 - Avoid storing secrets or credentials in audit metadata.
 - Do not allow ordinary customers to alter audit records.
 - Use audit history to support operational review and troubleshooting.
+
 ---
 ## 🔎 Search, Filtering, and Pagination
 The shipment search module supports paginated customer and administrative search. The customer endpoint returns the authenticated customer's shipments. The administrative endpoint supports a set of operational filters.
@@ -661,8 +714,15 @@ Date filters use ISO date values. The response uses `PageResponse<ShipmentSummar
 | GET | `/api/admin/shipments` | ADMIN | Paginated multi-filter shipment search. |
 ### Pagination Notes
 Page numbering starts at zero. The default page size is ten records. Clients should not request excessively large page sizes. Use the page metadata returned by the response to determine whether another page exists.
+### Query Optimization
+- Filtering and pagination run inside MongoDB.
+- Compound indexes support the customer, status, agent, hub, priority, and date queries.
+- A unique index is defined on the tracking number.
+- Search queries fetch only the fields needed for the shipment summary.
+- The maximum page size is 100.
 ### Search Integrity
 Customer search derives the user identity from the authenticated principal. Administrative search is protected by the admin role. Filter values are parsed into the corresponding enum or date types. The backend should validate date ranges and paging inputs before querying the database.
+
 ---
 ## 📈 Analytics and Reports
 Administrative analytics provide a high-level view of platform activity. The current backend includes dashboard analytics, shipment analytics, revenue/payment analytics, date-wise trends, COD settlement reports, and CSV report export.
@@ -729,6 +789,7 @@ GET /api/admin/reports/cod-settlements/export?startDate=2026-01-01&endDate=2026-
 The export service reuses existing analytics and report services. This keeps CSV report values aligned with the corresponding JSON analytics. Unknown report names are rejected with a bad-request error. The controller sets a download filename containing the report name and current date.
 ### Analytics Security
 All administrative analytics and report export endpoints are protected under `/api/admin/**`. A user without administrator authorization should receive a forbidden response.
+
 ---
 ## 🔔 Notification System
 The project includes an in-app notification foundation. Notification records are persisted through the `Notification` entity and `NotificationRepository`. The customer notification controller exposes APIs to view and manage a customer's notifications. Shipment-related notification events are orchestrated through `ShipmentNotificationService`.
@@ -760,6 +821,7 @@ The current shipment notification service contains methods for:
 - Delivery failed.
 - Delivery OTP required.
 The notification type is represented by `NotificationType`.
+Payment and refund notification types are defined, but their events are not yet connected.
 ### Notification Record Fields
 The current notification entity contains:
 - Recipient ID.
@@ -788,6 +850,7 @@ Real external notification delivery is not complete. The remaining integration w
 - Configure delivery status monitoring.
 ### Important Notification Distinction
 In-app notification persistence and customer notification APIs are implemented. Real email/SMS/push delivery is the remaining notification integration. The current mock OTP notification logger is for development/testing and is not a production SMS gateway.
+
 ---
 ## 🛡️ Security Architecture
 Security is enforced through Spring Security, JWT authentication, OAuth2 login, and method-level authorization.
@@ -835,6 +898,7 @@ Example forbidden response:
 - Enforce hub ownership for hub-level operations.
 - Avoid returning internal identifiers or private user details unnecessarily.
 - Do not log passwords, tokens, payment secrets, or OTP values.
+
 ---
 ## 🧪 Validation and Error Handling
 The application uses Jakarta Bean Validation and centralized exception handling. Request DTOs define validation constraints for supported input fields. The global exception handler maps application exceptions into API error responses.
@@ -873,6 +937,7 @@ The application uses Jakarta Bean Validation and centralized exception handling.
 | 404 | Requested resource was not found. |
 | 409 | Conflict such as a duplicate or incompatible state. |
 | 500 | Unexpected server-side failure. |
+
 ---
 ## 🗂️ Data Model Overview
 The following table lists the main persistence entities found in the current project source.
@@ -905,6 +970,7 @@ The current source defines audit action and audit entity type enums.
 Notification types are represented through `NotificationType`.
 ### Persistence Notes
 MongoDB is the primary persistence layer. The configured local database name is `logistics_platform`. MongoDB auto-index creation is enabled in the current application properties. Use the entity and repository source as the authoritative reference for exact field names and index definitions.
+
 ---
 ## 📡 API Reference
 This section summarizes the REST routes exposed by the controllers in the current project source. All examples assume the backend is running locally on port `8081`.
@@ -1024,6 +1090,7 @@ Unless stated otherwise, protected endpoints require a bearer token. The endpoin
 | GET | `/api/admin/reports/{report}/export` | CSV report export. |
 ### API Reference Notes
 Some endpoints accept query parameters or request bodies. Use the controller method signature and DTO definition as the final reference for exact parameter names and field names. The examples in this README show route structure and common usage, not every possible request field. The backend source is authoritative if an implementation changes after this README is updated.
+
 ---
 ## ⚙️ Local Setup
 Follow these steps to run the backend locally.
@@ -1063,6 +1130,7 @@ Set the required JWT secret and any external integration credentials used in you
 Create a Google OAuth 2.0 client in Google Cloud Console. Set the client ID and client secret as environment variables. Register the correct local callback URL in the Google OAuth client configuration. The callback URL must match the Spring Security OAuth2 callback route for the configured registration.
 ### 7. Configure Razorpay
 Set Razorpay key and webhook secrets when testing payment functionality. Use test credentials for local development. Configure the webhook URL in the Razorpay dashboard when testing webhook events.
+
 ---
 ## ⚙️ Configuration
 The current `application.properties` includes the following configuration keys.
@@ -1096,6 +1164,7 @@ The values above are placeholders. Do not commit a populated `.env` file contain
 The checked-in properties file currently uses a local MongoDB URI. For deployment, configure a managed MongoDB connection string through an environment-specific property override or deployment configuration. Ensure the database user has only the permissions required by the application.
 ### Active Profile
 The current properties file sets the active profile to `dev`. Review profile-specific beans before deploying to production. In particular, verify notification and OTP delivery behavior for the active profile.
+
 ---
 ## 🏗️ Build the Project
 ### Windows
@@ -1121,6 +1190,7 @@ Maven creates compiled classes and packaged artifacts under the `target` directo
 mvn clean
 ```
 A clean build removes generated build output before compilation.
+
 ---
 ## ▶️ Running the Application
 ### Windows
@@ -1141,6 +1211,7 @@ http://localhost:8081
 ```
 ### Verify Startup
 Check the console for successful Spring Boot startup. Confirm that MongoDB connects successfully. Confirm that the application reports the configured port. If the application exits during startup, inspect the first root-cause exception rather than only the final shutdown message.
+
 ---
 ## 📘 API Documentation
 The project enables Springdoc API documentation. Swagger UI is configured at:
@@ -1148,6 +1219,7 @@ The project enables Springdoc API documentation. Swagger UI is configured at:
 http://localhost:8081/swagger-ui.html
 ```
 The API docs endpoint is enabled through Springdoc configuration. Swagger availability depends on successful application startup and the configured dependencies. Use Swagger for route discovery and Postman for repeatable end-to-end workflows.
+
 ---
 ## 🧪 Testing
 The project includes a Maven test dependency through `spring-boot-starter-test`. It also includes `spring-security-test`. The current source archive contains focused tests for analytics, invoice workflows, audit logs, shipment search, and report export.
@@ -1182,6 +1254,7 @@ On macOS/Linux:
 The source archive also contains the standard Spring Boot application context test class.
 ### Testing Notes
 A test file being present does not by itself prove that the test passes in every environment. Run the test suite against the current code and configuration before release. Some tests may require MongoDB or configured test doubles depending on their implementation. Do not report a test as passing unless it has been executed successfully.
+
 ---
 ## 🧪 Postman Testing Workflow
 The following workflow provides a practical sequence for manual API verification.
@@ -1228,6 +1301,7 @@ Authenticate as the customer who owns a delivered shipment. Submit one rating. V
 Retrieve notifications for the authenticated customer. Retrieve unread notifications and unread count. Mark one notification as read. Mark all notifications as read. Verify that the unread count changes accordingly.
 ### Step 20 — Test Analytics and Exports
 Authenticate as administrator. Call dashboard, shipment, payment, and date-wise analytics endpoints. Download each supported CSV report. Open the CSV in a spreadsheet application and verify headers and data.
+
 ---
 ## 🔍 Troubleshooting
 ### Application Cannot Connect to MongoDB
@@ -1260,6 +1334,7 @@ Use one of the supported report names:
 Check the date range and optional delivery-agent filter.
 ### Notification Delivery Does Not Reach a Phone or Email
 The current project includes in-app notification persistence. Real external email/SMS/push delivery remains an integration task. Check the notification record APIs separately from external provider delivery.
+
 ---
 ## 🚀 Deployment Notes
 The backend can be deployed as a Spring Boot application with a reachable MongoDB instance. The production environment must provide all required secrets and integration configuration.
@@ -1299,6 +1374,7 @@ The project includes a dedicated CORS configuration class. Update allowed origin
 The frontend is not included in this repository snapshot. When the frontend is developed, it should use the backend base URL through environment configuration. The frontend must store and send authentication tokens securely. The frontend must not attempt to implement backend authorization rules on its own.
 ### Deployment Platform
 The repository does not hard-code a single hosting provider. Any platform capable of running the Java application and connecting to MongoDB can be evaluated. The selected platform must support environment variables, persistent logs, HTTPS, and outbound connectivity to required external providers.
+
 ---
 ## 🗺️ Remaining Work and Roadmap
 The core backend feature set is implemented in the current source snapshot. The remaining milestone work is focused on real external notification delivery and frontend development.
@@ -1363,6 +1439,17 @@ The frontend is a separate application and is not present in the current backend
 | In-app notification records and APIs | ✅ Implemented |
 | Real external notification delivery | 🟡 Pending |
 | Frontend | ⏳ Pending |
+| Phase 13 — Customer features | ✅ Core completed |
+| Phase 14 — Admin system | ✅ Core completed |
+| Phase 15 — Hub operator | ✅ Core completed |
+| Phase 16 — Notifications (in-app) | 🟡 External delivery pending |
+| Phase 17 — Invoice and receipt | ✅ Core completed |
+| Phase 18 — Rating and feedback | ✅ Completed |
+| Phase 19 — Reports and analytics | ✅ Core completed |
+| Phase 20 — Audit logs | ✅ Completed |
+| Phase 21 — Search, filtering, and pagination | ✅ Completed |
+| Phase 22 — Production engineering | 🟡 In progress |
+
 ---
 ## 📚 Business Rules
 This section summarizes important rules enforced by the backend.
@@ -1418,6 +1505,7 @@ This section summarizes important rules enforced by the backend.
 - A customer can only manage their own notification records.
 - Read state is tracked per notification.
 - External delivery is a separate integration from in-app persistence.
+
 ---
 ## 🧰 Development Tools
 Recommended development tools include:
@@ -1445,6 +1533,7 @@ mvn spring-boot:run
 ```
 ### Git Workflow
 Use feature branches for significant changes. Run tests before committing. Keep secrets out of commits. Use descriptive commit messages. Review the diff before pushing changes.
+
 ---
 ## 🤝 Contributing
 Contributions should preserve the existing layered architecture.
@@ -1468,12 +1557,15 @@ Contributions should preserve the existing layered architecture.
 - Use meaningful exception messages.
 - Validate ownership and role boundaries.
 - Prefer explicit domain enums over arbitrary strings.
+
 ---
 ## 🔒 Security Notice
 Do not commit credentials, tokens, private keys, or production secrets. Do not expose customer personal information through public tracking endpoints. Do not log passwords, JWTs, OTP values, Razorpay secrets, or OAuth secrets. Use HTTPS for deployed environments. Validate webhook signatures before processing payment events. Review access control whenever a new controller or route is added. Report security issues privately to the repository maintainer rather than publishing exploit details.
+
 ---
 ## 📄 License
 No license is declared in the inspected project source archive. Add a `LICENSE` file and update this section if the project is intended for public reuse. Until a license is added, do not assume that the repository grants broad reuse or redistribution rights.
+
 ---
 ## 👤 Author
 ### Lovish Saluja
@@ -1487,12 +1579,14 @@ B.Tech Computer Science and Engineering Technical focus:
 - Backend system design.
 ### Project
 **Logistics Platform** A production-oriented logistics and shipment management backend focused on secure workflows, shipment operations, payments, analytics, and maintainable backend architecture.
+
 ---
 ## 📌 Final Project Summary
 The Logistics Platform backend includes the major operational workflows required for a logistics and shipment management system. Customers can create and track shipments, administrators can configure pricing and manage hubs, hub operators can coordinate shipment movement, and delivery agents can complete assigned deliveries. The backend also supports OTP-verified delivery, failed delivery attempts, online payments, COD collection and settlement, invoice management, ratings, audit logs, search, analytics, and CSV exports. In-app notifications are persisted and can be managed through customer APIs. The two remaining project deliverables are:
 1. Real external notification delivery through the required email/SMS/push providers.
 2. Frontend development and integration with the backend APIs.
 All other backend modules described in this README are treated as completed for the current project milestone.
+
 ---
 ## 🧾 Detailed Endpoint Catalogue
 This catalogue expands the route overview with controller-level request and response information. Always confirm exact DTO fields in the source before constructing a request.
@@ -1630,6 +1724,7 @@ This catalogue expands the route overview with controller-level request and resp
 **Purpose:** Mark all read. **Access:** CUSTOMER or ADMIN. **Request:** None. **Response:** count / service result. **Behavior:** Marks all unread notifications for the recipient as read. **Client guidance:** Send a bearer token when the route is protected, use the DTO that belongs to the controller method, and handle the returned HTTP status code. Do not assume that a successful frontend action is proof that the backend operation succeeded.
 ### 67. `GET /api/admin/reports/{report}/export`
 **Purpose:** Export CSV report. **Access:** ADMIN. **Request:** startDate, endDate, deliveryAgentId. **Response:** CSV attachment. **Behavior:** Downloads one of the supported administrative CSV reports. **Client guidance:** Send a bearer token when the route is protected, use the DTO that belongs to the controller method, and handle the returned HTTP status code. Do not assume that a successful frontend action is proof that the backend operation succeeded.
+
 ---
 ## 🔁 End-to-End Workflow Examples
 ### Customer Shipment Workflow
@@ -1675,6 +1770,7 @@ This catalogue expands the route overview with controller-level request and resp
 8. If delivery fails, submit a failed-delivery request.
 9. Review assigned COD shipments.
 10. Record COD collection where applicable. 11. Review personal delivery statistics.
+
 ---
 ## 🧠 Operational State Separation
 A logistics platform has multiple state dimensions.
@@ -1690,6 +1786,7 @@ Describes whether the cash amount has been collected from the customer.
 Describes whether collected COD has been settled through the administrative workflow.
 ### Why These States Are Separate
 A shipment may be in transit while its assignment is accepted. A shipment may be delivered while the COD settlement is still pending. An online payment may be paid while the shipment is still awaiting pickup. Separate state dimensions make these scenarios explicit and reportable.
+
 ---
 ## 📐 API Design Conventions
 ### HTTP Methods
@@ -1705,6 +1802,7 @@ Pagination uses `page` and `size`. Status filtering uses the shipment status enu
 Controllers use DTOs to define response structures. Do not assume entity fields are exposed directly. Use the current DTO source to confirm exact response fields.
 ### Error Responses
 The application centralizes exception handling through the global exception handler. Clients should display safe error messages and avoid exposing raw stack traces.
+
 ---
 ## 🧪 Release Verification Checklist
 Before marking a release candidate ready, verify each area below.
@@ -1782,6 +1880,7 @@ Before marking a release candidate ready, verify each area below.
 - [ ] Frontend is connected to the production API URL.
 - [ ] CORS allows only the intended frontend origin.
 - [ ] Production secrets are configured securely.
+
 ---
 ## 📦 Repository Structure
 The following is a package-level overview of the current backend source.
@@ -1812,6 +1911,7 @@ logistics-platform/
 ```
 ### Package Responsibilities
 `config` contains application configuration such as security, JWT, CORS, and Razorpay setup. `controller` contains REST endpoints grouped by business area and user role. `dto` contains request and response payload classes. `entity` contains MongoDB document models. `enums` contains domain status and type enumerations. `exception` contains custom exceptions and centralized exception handling. `mapper` contains entity/DTO mapping helpers. `oauth` contains Google OAuth2 success handling. `repository` contains Spring Data MongoDB repositories. `security` contains JWT request authentication support. `service` contains business logic and orchestration. `util` contains utility classes used by the application.
+
 ---
 ## 🌱 Future Engineering Improvements
 The current milestone focuses on completing backend business workflows and then adding frontend and real notification delivery. After those deliverables, the following engineering improvements can be evaluated based on actual deployment needs.
@@ -1844,6 +1944,7 @@ The current milestone focuses on completing backend business workflows and then 
 - Consider a message broker when event throughput or reliability requires it.
 - Extract independently scalable services only when operational complexity justifies it.
 - Keep domain contracts explicit to support future service boundaries.
+
 ---
 ## 🏁 Closing Note
 This README documents the backend capabilities represented in the current project source and the project status described for this milestone. The backend is organized around secure shipment operations, role-specific workflows, financial handling, operational reporting, and maintainable service boundaries. The remaining delivery scope is intentionally limited to real external notification integration and frontend implementation. For exact request fields, response fields, validation annotations, and business-rule edge cases, refer to the Java DTO, controller, service, and entity implementations in the repository.
