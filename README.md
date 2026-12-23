@@ -121,10 +121,22 @@ The backend feature set is treated as complete for the current development miles
 
 ---
 
-## 🧭 Development Phases (13–22)
+## 🧭 Development Phases (1–22)
 
 | Phase | Features Added | Not Yet Included |
 |---|---|---|
+| 1 — Project Foundation and Authentication | Spring Boot, Maven, MongoDB, user roles, local login, Google OAuth, password hashing, JWT, CORS. | Refresh-token endpoint. |
+| 2 — Shipment Core | Shipment model, DTO validation, tracking numbers, create, view, update, cancel, ownership checks, error handling. | — |
+| 3 — Pricing Engine | Base, weight and distance charges, priority multipliers, COD fee, price estimate, admin configuration, server-side pricing. | — |
+| 4 — Tracking History | Status events with time, location, description and user, tracking history API. | — |
+| 5 — Shipment Status Engine | Validated status transitions, rejection of invalid changes. | — |
+| 6 — Hub Management | Create, view, update and deactivate hubs, operator assignment, origin and destination hubs, receive and dispatch. | Hub search, hub inventory. |
+| 7 — Delivery Agent System | Agent role and login, hub association, assigned shipments, accept, reject, statistics. | Agent profile, availability, dedicated daily queue. |
+| 8 — Shipment Assignment | Manual, automatic and emergency assignment, reassignment, workload balancing, history. | Unassign shipment. |
+| 9 — Delivery Workflow | Pickup, transit, out for delivery, OTP-verified delivery. | Signature or photo proof, live agent status. |
+| 10 — Failed Delivery and Returns | Failure reasons, delivery attempts, retry, pickup from hub, returned status. | Rescheduling. |
+| 11 — Cash on Delivery | COD amount, collection with amount validation, settlement, settlement report. | — |
+| 12 — Online Payment | Razorpay orders, payment verification, refunds, webhooks. | — |
 | 13 — Customer Features | Paginated shipment list, status filter, tracking history, invoices, ratings, in-app notifications. | Profile management, change password, forgot password. |
 | 14 — Admin System | Hub and pricing management, shipment search, emergency assignment, COD settlement, reports. | User and role management, emergency status override, audit log viewer. |
 | 15 — Hub Operator | Hub ownership checks, receive, dispatch, assign, reassign, retry, pickup from hub. | Incoming shipment view, hub inventory, hub dashboard. |
@@ -140,21 +152,21 @@ The backend feature set is treated as complete for the current development miles
 ## 🛠️ Technology Stack
 | Technology | Usage |
 |---|---|
-| Java 17 | Application language and runtime target. |
-| Spring Boot 3.2.5 | Backend application framework. |
-| Spring Web | REST controllers and HTTP handling. |
-| Spring Security | Authentication and authorization. |
-| Spring Data MongoDB | MongoDB persistence and repository access. |
-| MongoDB | Primary document database. |
-| JSON Web Token (JWT) | Stateless API authentication. |
-| OAuth 2.0 Client | Google login integration. |
-| Maven | Dependency management and build lifecycle. |
-| Jakarta Validation | Request validation. |
-| Spring Boot Actuator | Application health and monitoring dependency. |
-| Razorpay Java SDK 1.4.10 | Online payment integration. |
-| JUnit 5 / Spring Boot Test | Automated testing. |
-| Spring Security Test | Security-focused test support. |
-| Postman | Manual API verification. |
+| ![Java 17](https://img.shields.io/badge/Java_17-ED8B00?logo=openjdk&logoColor=white) | Application language and runtime target. |
+| ![Spring Boot](https://img.shields.io/badge/Spring_Boot_3.2.5-6DB33F?logo=springboot&logoColor=white) | Backend application framework. |
+| ![Spring Web](https://img.shields.io/badge/Spring_Web-6DB33F?logo=spring&logoColor=white) | REST controllers and HTTP handling. |
+| ![Spring Security](https://img.shields.io/badge/Spring_Security-6DB33F?logo=springsecurity&logoColor=white) | Authentication and authorization. |
+| ![Spring Data MongoDB](https://img.shields.io/badge/Spring_Data_MongoDB-6DB33F?logo=spring&logoColor=white) | MongoDB persistence and repository access. |
+| ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white) | Primary document database. |
+| ![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white) | Stateless API authentication. |
+| ![OAuth 2.0](https://img.shields.io/badge/OAuth_2.0_Client-4285F4?logo=google&logoColor=white) | Google login integration. |
+| ![Maven](https://img.shields.io/badge/Maven-C71A36?logo=apachemaven&logoColor=white) | Dependency management and build lifecycle. |
+| ![Jakarta Validation](https://img.shields.io/badge/Jakarta_Validation-F89820?logo=jakartaee&logoColor=white) | Request validation. |
+| ![Actuator](https://img.shields.io/badge/Spring_Boot_Actuator-6DB33F?logo=springboot&logoColor=white) | Application health and monitoring dependency. |
+| ![Razorpay](https://img.shields.io/badge/Razorpay_1.4.10-0C2451?logo=razorpay&logoColor=white) | Online payment integration. |
+| ![JUnit 5](https://img.shields.io/badge/JUnit_5-25A162?logo=junit5&logoColor=white) | Automated testing. |
+| ![Spring Security Test](https://img.shields.io/badge/Spring_Security_Test-6DB33F?logo=springsecurity&logoColor=white) | Security-focused test support. |
+| ![Postman](https://img.shields.io/badge/Postman-FF6C37?logo=postman&logoColor=white) | Manual API verification. |
 ### Build Configuration
 The Maven project uses the Spring Boot parent version `3.2.5`. The Java compiler target is configured through the Maven property `java.version` with value `17`. The Maven artifact is named `logistics-platform`. The application name is `logistics-platform`. The configured HTTP server port is `8081`.
 
