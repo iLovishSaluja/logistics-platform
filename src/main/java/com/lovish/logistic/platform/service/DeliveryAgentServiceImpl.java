@@ -367,7 +367,7 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		logger.info("DEBUG: Shipment status notification completed");
 
 		shipmentNotificationService.deliveryOtpRequired(savedShipment.getCustomerId(), savedShipment.getId(),
-				savedShipment.getTrackingNumber());
+				savedShipment.getTrackingNumber(), otp);
 
 		logger.info("DEBUG: Delivery OTP required notification completed");
 		logger.info("DEBUG: markOutForDelivery completed successfully");

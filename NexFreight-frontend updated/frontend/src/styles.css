@@ -1,0 +1,24 @@
+:root{--navy:#22333b;--blue:#4a7266;--amber:#c7a17a;--bg:#eff3f1;--line:#d8e0dd;--ink:#1b282e;--muted:#55676b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{font-family:'Barlow Semi Condensed',sans-serif;line-height:1.2;margin:0 0 12px}h3{margin-top:20px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{background:var(--navy);color:#fff;padding:20px 12px}aside h1,.login h1{border-left:6px solid var(--amber);padding-left:10px}
+nav{display:flex;flex-direction:column;gap:2px}nav button{background:none;border:0;color:#cbd8d5;text-align:left}nav button:hover,nav [aria-current]{background:#ffffff1a;color:#fff}
+header{display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:10px 24px}header>span{margin-right:auto;font-weight:600}small{color:var(--muted);font-weight:400}
+.main>main{padding:24px;max-width:1200px}.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:20px}
+button{font:500 14px Barlow,sans-serif;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff}.danger{color:#b42318}.link{border:0;background:none;color:var(--blue);padding:4px 0}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;align-items:end;margin-bottom:16px}label{display:grid;gap:4px;font-weight:500}
+input,select{font:inherit;width:100%;padding:8px 10px;border:1px solid #b7c5c0;border-radius:6px;background:#fff;color:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pager{justify-content:space-between;margin-top:12px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin:16px 0}dt{color:var(--muted)}dd{margin:0;font:600 20px 'Barlow Semi Condensed',sans-serif;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:1px 8px;border-radius:4px;background:#dfeae6;color:var(--navy);font:500 13px Barlow,sans-serif}.DELIVERED,.PAID{background:#e3f4ea;color:#11643a}.FAILED_DELIVERY,.CANCELLED,.FAILED,.URGENT{background:#fdeae8;color:#a11f14}.OUT_FOR_DELIVERY,.PENDING,.EXPRESS{background:#f4e8da;color:#6e4a22}
+.route{display:grid;grid-template-columns:repeat(6,1fr);list-style:none;padding:0;margin:20px 0;font-size:13px;color:var(--muted);text-align:center}.route li{border-top:4px solid var(--line);padding:8px 2px}.route .done{border-color:var(--amber);color:var(--ink);font-weight:600}
+.bell{position:relative}.bell b{background:var(--amber);border-radius:10px;padding:0 7px;margin-left:6px}.drop{position:absolute;right:0;top:44px;z-index:5;width:min(360px,90vw);max-height:420px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;box-shadow:0 12px 30px #22333b30}
+.note{display:grid;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}.note.unread{background:#f8f0e6}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:9;display:grid;gap:8px;max-width:360px}.toast{background:var(--navy);color:#fff;padding:12px 16px;border-radius:6px}.toast.bad{background:#a11f14}
+.error{color:#a11f14}.muted,.empty{color:var(--muted)}
+.login{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}.login>section{background:var(--navy);box-shadow:inset -6px 0 0 #5e8b7e;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:8vw}.login h1{font-size:48px}.login>div{align-self:center;width:min(360px,100%);margin:auto;padding:24px}.login .form{grid-template-columns:1fr}
+@media(max-width:760px){.app,.login{grid-template-columns:minmax(0,1fr)}.app{align-content:start}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap}.route{grid-template-columns:repeat(3,1fr)}.main>main{padding:12px}}

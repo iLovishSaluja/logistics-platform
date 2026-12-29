@@ -54,10 +54,9 @@ public class ShipmentNotificationService {
 				NotificationType.DELIVERY_FAILED, shipmentId, trackingNumber);
 	}
 
-	public void deliveryOtpRequired(String customerId, String shipmentId, String trackingNumber) {
-
-		notificationService.createNotification(customerId, "Delivery verification required",
-				"An OTP is required to confirm delivery." + trackingSuffix(trackingNumber),
+	public void deliveryOtpRequired(String customerId, String shipmentId, String trackingNumber, String otp) {
+		notificationService.createNotification(customerId, "Delivery OTP: " + otp,
+				"Share this OTP with the receiver only. Valid for 10 minutes." + trackingSuffix(trackingNumber),
 				NotificationType.DELIVERY_OTP_REQUIRED, shipmentId, trackingNumber);
 	}
 
