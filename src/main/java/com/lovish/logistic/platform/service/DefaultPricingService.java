@@ -1,52 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 package com.lovish.logistic.platform.service;
 
 import java.math.BigDecimal;
@@ -57,10 +9,8 @@ import com.lovish.logistic.platform.entity.PricingConfig;
 import com.lovish.logistic.platform.enums.Priority;
 import com.lovish.logistic.platform.repository.PricingConfigRepository;
 
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
+
 public class DefaultPricingService implements PricingService {
 
 	private final PricingConfigRepository pricingConfigRepository;
